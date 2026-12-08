@@ -13,7 +13,7 @@ export class Renderer {
   constructor(scene) {
     this.scene = scene;
     this.camera = new THREE.PerspectiveCamera(50, 1280 / 800, 0.1, 500);
-    this.camera.position.set(0, 46, 56);
+    this.camera.position.set(0, 52, 68);
     this.camera.lookAt(0, 0, -2);
     this.followX = 0;
     this.shake = 0;
@@ -42,6 +42,8 @@ export class Renderer {
   }
 
   showResult(match) {
+    this.el.banner.classList.remove('show');
+    this.el.banner.textContent = '';
     const s = match.stats();
     const [hs, as] = s.score;
     const title = hs > as ? 'AURORA WIN!' : as > hs ? 'EMBER WIN!' : 'DRAW';
@@ -75,7 +77,8 @@ export class Renderer {
     } else {
       this.el.staminaWrap.style.opacity = '0.35';
     }
-    // Broadcast camera: high, wide, drifting with the ball.
+    // Broadcast camera: diagonal, high and wide, drifting with the ball so
+    // both goals stay in frame and the near half reads large.
     const targetX = THREE.MathUtils.clamp(this.sceneBallX(match) * 0.3, -14, 14);
     this.followX += (targetX - this.followX) * Math.min(1, dt * 1.5);
     let sx = 0;
@@ -85,7 +88,7 @@ export class Renderer {
       sx = (Math.random() - 0.5) * this.shake * 2;
       sy = (Math.random() - 0.5) * this.shake * 1.2;
     }
-    this.camera.position.set(this.followX + sx, 46 + sy, 56);
+    this.camera.position.set(this.followX + sx, 52 + sy, 68);
     this.camera.lookAt(this.followX * 0.6, 0, -2);
   }
 

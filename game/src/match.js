@@ -11,7 +11,7 @@ import { mulberry32 } from './rng.js';
 const tmpV = new THREE.Vector3();
 
 export class Match {
-  constructor(scene, teams, ball, crowd, hooks) {
+  constructor(scene, teams, ball, crowd, hooks, seed = 20261208) {
     this.scene = scene;
     this.home = teams.home;
     this.away = teams.away;
@@ -24,7 +24,7 @@ export class Match {
     this.kickoffTeam = this.home;
     this.controlled = null;
     this.frozen = false;
-    this.random = mulberry32(20261208);
+    this.random = mulberry32(seed);
     this.receiveTimer = 0;
     this.restartTimer = 0;
     this.pendingRestart = null;
@@ -144,10 +144,14 @@ export class Match {
         this.receiveTimer = 0.4; // first-time window
       }
     } else if (this.state === 'play') {
-      // Loose ball: nearest player within reach picks it up.
+      // Loose ball: nearest player within reach picks it up. For a beat
+      // after a kick, only the intended receiver may take it — otherwise
+      // a marker standing on the passer snatches every pass at his feet.
+      const protectedPass = this.ball.passAge < 0.3;
       for (const team of [this.home, this.away]) {
         const p = this.nearestPlayer(team, this.ball.pos, true);
         if (p && p.pos.distanceTo(this.ball.pos) < PLAYER.controlRadius && this.ball.pos.y < 1.2) {
+          if (protectedPass && p !== this.ball.intendedReceiver) continue;
           this.ball.owner = p;
           this.ball.lastTouch = team.key;
           this.possessionTeam = team;
@@ -216,6 +220,17 @@ export class Match {
   aiTeam(team, dt, now) {
     const hasBall = this.ball.owner && this.ball.owner.team === team;
     const carrier = hasBall ? this.ball.owner : null;
+    // A keeper who claims the ball distributes it: hold, then roll it out.
+    if (carrier && carrier.role === 'GK') {
+      carrier.gkHold = (carrier.gkHold || 0) + dt;
+      if (carrier.gkHold > 0.8) {
+        carrier.gkHold = 0;
+        const mate = this.nearestOutfield(team, carrier.pos);
+        if (mate) executePass(this.ball, carrier, mate, false);
+      }
+    } else if (carrier) {
+      carrier.gkHold = 0;
+    }
     if (carrier && carrier.role !== 'GK') {
       this.aiCarrier(carrier, team, dt, now);
     }
@@ -237,10 +252,17 @@ export class Match {
         p.moveToward(p.shapeTarget(this.ball.pos, AI.teammateShift), dt, PLAYER.baseSpeed * 0.85);
       }
     } else if (!hasBall) {
+      // Loose ball: the intended receiver runs to meet his pass, and the
+      // nearest man of each side chases to contest it; the rest hold shape.
+      const recv = this.ball.intendedReceiver;
+      const chaser = recv && recv.team === team
+        ? recv
+        : this.nearestOutfield(team, this.ball.pos);
       for (const p of team.outfield) {
         if (p === this.controlled) continue;
         if (p.stumble > 0) { p.stumble -= dt; continue; }
-        p.moveToward(p.shapeTarget(this.ball.pos, AI.teammateShift), dt, PLAYER.baseSpeed * 0.85);
+        if (p === chaser) p.moveToward(this.ball.pos, dt, PLAYER.baseSpeed);
+        else p.moveToward(p.shapeTarget(this.ball.pos, AI.teammateShift), dt, PLAYER.baseSpeed * 0.85);
       }
     }
     // Teammates of the carrier make runs; the carrier's own mates spread out.
@@ -306,7 +328,7 @@ export class Match {
     } else {
       const dest = this.ball.owner && this.ball.owner.team === this.away
         ? this.ball.owner.pos
-        : p.shapeTarget(this.ball.pos, AI.teammateShift);
+        : (!this.ball.owner ? this.ball.pos : p.shapeTarget(this.ball.pos, AI.teammateShift));
       p.moveToward(dest, dt, PLAYER.baseSpeed);
       if (this.ball.owner && this.ball.owner.team === this.away) tryTackle(p, this.ball, now);
     }
@@ -406,7 +428,7 @@ export class Match {
       passer.pos.set(-8, 0, -6);
       striker.pos.set(18, 0, 4);
       striker.facing.set(1, 0, 0.2);
-      this.ball.reset(-8, -6);
+      this.ball.reset(5, -1);
       this.ball.owner = null;
       this.ball.vel.set(19, 0, 7);
       this.ball.intendedReceiver = striker;
@@ -416,8 +438,8 @@ export class Match {
       this.away.players[2].pos.set(2, 0, -2);
       this.away.players[3].pos.set(8, 0, 8);
       this.away.players[4].pos.set(14, 0, -4);
-      this.away.goalkeeper.pos.set(-50, 0, 1);
-      this.home.goalkeeper.pos.set(50, 0, 0);
+      this.home.goalkeeper.pos.set(-50, 0, 0);
+      this.away.goalkeeper.pos.set(50, 0, 1);
       for (const team of [this.home, this.away]) for (const p of team.players) p.updateMesh();
     } else if (sceneName === 'goal') {
       this.resetKickoff(this.home);
@@ -432,7 +454,7 @@ export class Match {
       this.hooks.onBanner('GOAL!');
       this.hooks.onGoal(this.home, true);
       this.home.players[4].pos.set(44, 0, 2);
-      this.away.goalkeeper.pos.set(-51, 0, 3);
+      this.away.goalkeeper.pos.set(50, 0, 3);
       for (const team of [this.home, this.away]) for (const p of team.players) p.updateMesh();
     } else if (sceneName === 'result') {
       this.resetKickoff(this.home);

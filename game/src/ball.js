@@ -39,6 +39,7 @@ export class Ball {
     this.vel = new THREE.Vector3();
     this.owner = null; // player currently carrying it, or null when loose
     this.lastTouch = null; // team key of the last touch, for kick-ins
+    this.passAge = 0; // sim-seconds since the last kick: a fresh pass cannot be snatched at the passer's feet
     this.trail = [];
     const trailGeo = new THREE.BufferGeometry();
     trailGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(3 * 24), 3));
@@ -58,6 +59,7 @@ export class Ball {
   // A kick: horizontal direction plus an upward pop so shots visibly rise.
   kick(dir, speed, rise = 0) {
     this.owner = null;
+    this.passAge = 0;
     this.vel.set(dir.x, 0, dir.z).normalize().multiplyScalar(speed);
     this.vel.y = rise;
   }
@@ -71,6 +73,7 @@ export class Ball {
       this.vel.set(0, 0, 0);
       this.trail = [];
     } else {
+      this.passAge += dt;
       this.vel.y -= 22 * dt; // gravity on rising shots
       this.pos.addScaledVector(this.vel, dt);
       const horizontal = Math.hypot(this.vel.x, this.vel.z);

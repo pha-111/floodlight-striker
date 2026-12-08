@@ -137,11 +137,11 @@ export function makeFloodlights(scene) {
   const coneMat = new THREE.MeshBasicMaterial({
     color: 0xfff2b0, transparent: true, opacity: 0.05, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
   });
-  for (const [px, pz] of [[-58, -40], [58, -40], [-58, 40], [58, 40]]) {
+  for (const [px, pz] of [[-64, -46], [64, -46], [-64, 46], [64, 46]]) {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 26, 8), poleMat);
     pole.position.set(px, 13, pz);
     group.add(pole);
-    const head = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.6, 0.6), headMat);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.2, 0.5), headMat);
     head.position.set(px, 26.5, pz);
     head.lookAt(0, 0, 0);
     group.add(head);
@@ -171,7 +171,8 @@ export function makeStands(scene) {
     group.add(roof);
   };
   mkStand(PITCH.length + 26, 12, 0, -(PITCH.width / 2 + 12), 0);
-  mkStand(PITCH.length + 26, 12, 0, PITCH.width / 2 + 12, 0);
+  // No stand on the camera side: the broadcast camera sits above it, so the
+  // near edge stays clean for the HUD and the pitch edge reads clearly.
   mkStand(12, PITCH.width + 26, -(PITCH.length / 2 + 12), 0, 0);
   mkStand(12, PITCH.width + 26, PITCH.length / 2 + 12, 0, 0);
   scene.add(group);
@@ -185,7 +186,7 @@ export function buildWorld(scene) {
   const moon = new THREE.DirectionalLight(0xdfe8ff, 0.5);
   moon.position.set(-30, 50, 20);
   scene.add(moon);
-  for (const [px, pz] of [[-58, -40], [58, -40], [-58, 40], [58, 40]]) {
+  for (const [px, pz] of [[-64, -46], [64, -46], [-64, 46], [64, 46]]) {
     const spot = new THREE.SpotLight(0xfff3c4, 900, 160, 0.62, 0.45, 1.2);
     spot.position.set(px, 27, pz);
     spot.target.position.set(-px * 0.35, 0, -pz * 0.35);

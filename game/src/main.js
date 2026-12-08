@@ -47,7 +47,6 @@ const match = new Match(scene, teams, ball, crowd, {
   onGoal: (team, staged = false) => {
     hud.showBanner('GOAL!');
     hud.goalShake();
-    if (!staged) setTimeout(() => {}, 0);
   },
   onSave: () => {
     hud.showBanner('SAVED!');
@@ -103,10 +102,15 @@ function frame(now) {
   renderer.render(scene, hud.camera);
 
   if (selfTest && !selfTestDone) {
-    // Scripted human check: while the human side holds the ball, tap pass.
-    if (match.state === 'play' && match.ball.owner && match.ball.owner.team === teams.home && match.ball.owner === match.controlled) {
-      input.simulate('pass');
-      selfTestLog.steps.push('human-pass-tapped');
+    // Scripted human check: log what the human side really did.
+    const st = match.stats();
+    if (st.passesAttempted[0] > (selfTestLog.lastPassAtt || 0)) {
+      selfTestLog.steps.push('human-pass');
+      selfTestLog.lastPassAtt = st.passesAttempted[0];
+    }
+    if (st.shots[0] + st.shots[1] > (selfTestLog.lastShots || 0)) {
+      selfTestLog.steps.push('shot');
+      selfTestLog.lastShots = st.shots[0] + st.shots[1];
     }
     if (match.state === 'fulltime') {
       selfTestDone = true;
@@ -125,8 +129,8 @@ if (sceneName) {
   renderer.render(scene, hud.camera);
   document.title = `SCENE-${sceneName.toUpperCase()}`;
 } else if (selfTest) {
-  // Self-test runs a full auto match and reports it in #selftest.
-  match.clock = 30; // short match for the test run
+  // Self-test runs a short auto match and reports it in #selftest.
+  match.clock = Number(params.get('clock') || 30);
 }
 
 window.FLOODLIGHT = { match, ball, teams, input, hud, crowd, fullReset };

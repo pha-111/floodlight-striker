@@ -19,8 +19,8 @@ export class Crowd {
       const y = 7.4 + r * 0.55;
       const inset = 1.2 + r * 0.9;
       for (let x = -PITCH.length / 2 - 8; x <= PITCH.length / 2 + 8; x += 1.6) {
-        spots.push([x, y, -(PITCH.width / 2 + inset)]);
-        spots.push([x, y, PITCH.width / 2 + inset]);
+        spots.push([x, y, -(PITCH.width / 2 + inset)]); // far stand only;
+        // the camera side has no stand: the broadcast camera sits above it.
       }
       for (let z = -PITCH.width / 2 - 8; z <= PITCH.width / 2 + 8; z += 1.6) {
         spots.push([-(PITCH.length / 2 + inset), y, z]);
