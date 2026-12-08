@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Floodlight Striker — night soccer under the lights</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #070d1f; font-family: "Arial Narrow", Arial, sans-serif; }
+  #game { position: fixed; inset: 0; }
+  #game canvas { display: block; }
+  .hud { position: fixed; color: #fff; user-select: none; pointer-events: none; z-index: 5; }
+  #scoreboard { top: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; background: rgba(5, 10, 25, 0.78); border: 1px solid rgba(255,255,255,0.25); border-radius: 8px; padding: 8px 18px; font-size: 26px; font-weight: bold; letter-spacing: 1px; }
+  #scoreboard #clock { background: #ffd23e; color: #111; border-radius: 5px; padding: 2px 10px; font-size: 24px; }
+  #scoreboard .match-label { font-size: 13px; color: #9fd8ff; letter-spacing: 2px; }
+  #banner { top: 34%; left: 50%; transform: translate(-50%, -50%) scale(0.8); font-size: 92px; font-weight: 900; letter-spacing: 6px; color: #ffd23e; text-shadow: 0 0 30px rgba(255,210,62,0.8), 0 4px 0 rgba(0,0,0,0.45); opacity: 0; transition: opacity 0.18s, transform 0.18s; }
+  #banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #hint { left: 16px; bottom: 14px; font-size: 14px; line-height: 1.6; color: rgba(255,255,255,0.85); background: rgba(5,10,25,0.6); padding: 8px 12px; border-radius: 8px; }
+  #hint b { color: #ffd23e; }
+  #stamina { right: 16px; bottom: 14px; width: 220px; font-size: 13px; letter-spacing: 1px; }
+  #stamina .label { margin-bottom: 4px; color: rgba(255,255,255,0.85); }
+  #stamina .bar { height: 12px; background: rgba(255,255,255,0.18); border-radius: 6px; overflow: hidden; }
+  #stamina-fill { height: 100%; width: 100%; background: #37d67a; border-radius: 6px; transition: width 0.15s; }
+  #stamina-fill.tired { background: #ff5d3e; }
+  #result { top: 50%; left: 50%; transform: translate(-50%, -50%); width: 460px; background: rgba(5, 10, 25, 0.92); border: 1px solid rgba(255,210,62,0.6); border-radius: 14px; padding: 26px 30px; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+  #result.show { opacity: 1; }
+  #result-title { font-size: 30px; font-weight: 900; color: #ffd23e; letter-spacing: 2px; margin-bottom: 6px; }
+  #result-score { font-size: 26px; font-weight: bold; margin-bottom: 16px; }
+  .stat-row { display: grid; grid-template-columns: 1fr 60px 60px; font-size: 16px; padding: 5px 0; border-top: 1px solid rgba(255,255,255,0.15); text-align: left; }
+  .stat-row span { color: #9fd8ff; }
+  .stat-row b { text-align: right; }
+  #errors, #selftest { display: none; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js" } }
+</script>
+</head>
+<body>
+<div id="game"></div>
+<div class="hud" id="scoreboard"><span class="match-label">FLOODLIGHT STRIKER</span><span id="score">AUR 0 — 0 EMB</span><span id="clock">02:00</span></div>
+<div class="hud" id="banner"></div>
+<div class="hud" id="hint"><b>WASD / arrows</b> move &nbsp; <b>X</b> pass &nbsp; <b>Space</b> shoot &nbsp; <b>Shift</b> sprint &nbsp; <b>Click</b> shoot at spot<br>AURORA (blue) attacks right — first to the whistle wins. Stamina decides your shot.</div>
+<div class="hud" id="stamina"><div class="label">STAMINA — <span id="stamina-name">YOUR PLAYER</span></div><div class="bar"><div id="stamina-fill"></div></div></div>
+<div class="hud" id="result">
+  <div id="result-title">FULL TIME</div>
+  <div id="result-score"></div>
+  <div id="result-stats"></div>
+</div>
+<div id="errors"></div>
+<div id="selftest"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
